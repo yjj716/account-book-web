@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>注册 · 记帐本</title>
+    <style>
+        body{font-family:system-ui,sans-serif;background:azure;display:flex;
+             align-items:center;justify-content:center;height:100vh;margin:0;}
+        .card{width:320px;padding:28px;background:#fff;border-radius:10px;
+              box-shadow:0 2px 12px rgba(0,0,0,.08);}
+        h1{font-size:20px;margin:0 0 20px;}
+        label{display:block;font-size:13px;color:#555;margin-bottom:5px;}
+        input{width:100%;box-sizing:border-box;padding:9px 11px;margin-bottom:14px;
+              border:1px solid #ccc;border-radius:6px;font-size:14px;}
+        button{width:100%;padding:10px;border:none;border-radius:6px;
+               background:#185fa5;color:#fff;font-size:15px;cursor:pointer;}
+        button:disabled{background:#a8c8e8;cursor:not-allowed;}
+        #msg{min-height:18px;margin-top:10px;font-size:13px;color:#a32d2d;}
+        #msg.ok{color:#1d9e75;}
+        a{display:block;margin-top:14px;font-size:13px;text-align:center;color:#185fa5;}
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>注册</h1>
+    <form id="f">
+        <label for="u">用户名</label>
+        <input type="text" id="u" maxlength="30" required>
+        <label for="p">密码</label>
+        <input type="password" id="p" minlength="6" required>
+        <label for="p2">确认密码</label>
+        <input type="password" id="p2" minlength="6" required>
+        <button type="submit">注册</button>
+    </form>
+    <div id="msg"></div>
+    <a href="/login.html">已有账号？去登录</a>
+</div>
+
+<script>
+    document.getElementById("f").addEventListener("submit", function (e) {
+        e.preventDefault();
+
+        var msg = document.getElementById("msg");
+        var btn = document.querySelector("button");
+        msg.textContent = "";
+        msg.className = "";
+
+        var u = document.getElementById("u").value.trim();
+        var p = document.getElementById("p").value;
+        var p2 = document.getElementById("p2").value;
+
+        if (p !== p2) {
+            msg.textContent = "两次输入的密码不一致";
+            return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "注册中...";
+
+        fetch("/user/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username: u, password: p })
+        })
+            .then(function (res) {
+                return res.json();
+            })
+            .then(function (body) {
+                if (body.code === 200) {
+                    msg.className = "ok";
+                    msg.textContent = "注册成功，正在跳转登录...";
+                    setTimeout(function () {
+                        location.href = "/login.html";
+                    }, 1200);
+                } else {
+                    msg.textContent = body.msg;
+                    btn.disabled = false;
+                    btn.textContent = "注册";
+                }
+            })
+            .catch(function () {
+                msg.textContent = "网络异常，请稍后再试";
+                btn.disabled = false;
+                btn.textContent = "注册";
+            });
+    });
+</script>
+</body>
+</html>

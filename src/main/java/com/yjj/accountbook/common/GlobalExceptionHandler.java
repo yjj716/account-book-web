@@ -2,6 +2,7 @@ package com.yjj.accountbook.common;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -15,6 +16,12 @@ public class GlobalExceptionHandler {
                 err.getDefaultMessage()).orElse("参数不合法");
         return Result.fail(400,msg);
     }
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public Result<Void> handleData(DataIntegrityViolationException e) {
+        log.warn("数据约束异常: {}", e.getMessage());
+        return Result.fail(400, "数据不符合要求，请检查金额等字段是否在合理范围内");
+    }
+
     @ExceptionHandler(Exception.class)
     public Result<Void>handleOther(Exception e){
         log.error("未预期异常", e);
