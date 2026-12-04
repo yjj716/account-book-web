@@ -12,7 +12,7 @@ public class RecordCreateRequest {
     @NotNull(message="金额不能为空")
     @Positive(message="金额必须大于0")
     private BigDecimal amount;
-    @NotNull(message = "类型不能个为空")
+    @NotNull(message = "类型不能为空")
     private Integer type;
     @NotBlank(message = "分类不能为空")
     @Size(max=20,message = "分类最多20个字")

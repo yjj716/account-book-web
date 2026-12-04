@@ -103,7 +103,16 @@
     </thead>
     <tbody id="list"></tbody>
 </table>
+<div id="pager" style="max-width:720px;margin-top:14px;display:flex;align-items:center;gap:12px;font-size:14px;">
+    <button id="prevBtn">上一页</button>
+    <span id="pageInfo">第 1 页</span>
+    <button id="nextBtn">下一页</button>
+    <span id="totalInfo" style="color:#888;"></span>
+</div>
 <script>
+    var currentPage = 1;
+    var pageSize = 10;
+
     var token = localStorage.getItem("token");
     if (!token) {
         location.href = "/login.html";
@@ -113,32 +122,65 @@
         localStorage.removeItem("token");
         location.href = "/login.html";
     });
+    var total = 0;
 
-    fetch("/record", {
-        headers: { "Authorization": "Bearer " + token }
-    })
-        .then(function (res) {
-            if (res.status === 401) {
-                localStorage.removeItem("token");
-                location.href = "/login.html";
-                return null;
-            }
-            return res.json();
+    function loadPage(page) {
+        fetch("/record/page?page=" + page + "&size=" + pageSize, {
+            headers: { "Authorization": "Bearer " + token }
         })
-        .then(function (body) {
-            if (!body) return;
-            if(body.code!==200){
-                document.getElementById("tip").textContent=body.msg;
-                return;
-            }
-            render(body.data);
-        });
+            .then(function (res) {
+                if (res.status === 401) {                 // 拦截器返回真 401
+                    localStorage.removeItem("token");
+                    location.href = "/login.html";
+                    return null;                          // 短路信号
+                }
+                return res.json();                        // 必须 return，否则下个 then 拿到 undefined
+            })
+            .then(function (body) {
+                if (!body) return;                        // 上面短路了
+                if (body.code !== 200) {
+                    document.getElementById("tip").textContent = body.msg;
+                    return;
+                }
+
+                currentPage = page;                       // 记住当前页，翻页才知道加减几
+                total = body.data.total;                  // 总条数，算页数用
+
+                document.getElementById("list").innerHTML = "";   // 清空旧行（render 是 appendChild）
+                render(body.data.list);                   // 渲染当前页
+                updatePager();                            // 更新页码文字和按钮状态
+            });
+    }
+
+    function updatePager() {
+        var totalPages = Math.ceil(total / pageSize) || 1;    // || 1 防止 0 条时变成"第 1 / 0 页"
+
+        document.getElementById("pageInfo").textContent =
+            "第 " + currentPage + " / " + totalPages + " 页";
+        document.getElementById("totalInfo").textContent = "共 " + total + " 条";
+
+        document.getElementById("prevBtn").disabled = (currentPage <= 1);
+        document.getElementById("nextBtn").disabled = (currentPage >= totalPages);
+    }
+
+    document.getElementById("prevBtn").onclick = function () {
+        if (currentPage > 1) loadPage(currentPage - 1);
+    };
+
+    document.getElementById("nextBtn").onclick = function () {
+        if (currentPage * pageSize < total) loadPage(currentPage + 1);
+    };
+
+    loadPage(1);
+
     function render(records){
         var tbody=document.getElementById("list");
         var tip=document.getElementById("tip");
         var tbl=document.getElementById("tbl");
         if(records.length==0){
             tip.textContent="还没有记录";
+            tip.hidden = false;
+            tbl.hidden = true;
             return;
         }
         for(var i=0;i<records.length;i++){
@@ -177,7 +219,8 @@
                     .then(function (b) {
                         if (!b) return;
                         if (b.code === 200) {
-                            location.reload();
+                            var maxPage = Math.ceil((total - 1) / pageSize) || 1;
+                            loadPage(Math.min(currentPage, maxPage));
                         } else {
                             alert(b.msg);
                         }
