@@ -64,6 +64,11 @@
 
 <h2>记一笔</h2>
 <form id="addForm">
+    <div id="editHint" style="display:none;color:#185fa5;font-size:13px;margin-bottom:10px;">
+        正在编辑第 <span id="editId"></span> 条
+        <button type="button" id="cancelEdit" style="margin-left:8px;padding:2px 8px;font-size:12px;cursor:pointer;">取消</button>
+    </div>
+
     <div>
         <label>金额</label>
         <input type="number" id="amount" step="0.01" min="0.01" placeholder="0.00" required>
@@ -87,7 +92,7 @@
         <label>备注</label>
         <input type="text" id="note" placeholder="可选">
     </div>
-    <button type="submit">保存</button>
+    <button type="submit" id="saveBtn">保存</button>
     <span id="addMsg"></span>
 </form>
 <p id="tip">加载中...</p>
@@ -110,6 +115,7 @@
     <span id="totalInfo" style="color:#888;"></span>
 </div>
 <script>
+    var editingId=null;
     var currentPage = 1;
     var pageSize = 10;
 
@@ -196,6 +202,12 @@
             var td4 = document.createElement("td");
             td4.textContent = r.note || "无";
             var td5 = document.createElement("td");
+
+            var editBtn = document.createElement("button");
+            editBtn.textContent = "编辑";
+            editBtn.style.cssText = "padding:4px 10px;font-size:12px;cursor:pointer;margin-right:6px;";
+            editBtn.onclick = function () { enterEdit(r); };
+
             var delBtn = document.createElement("button");
             delBtn.textContent = "删除";
             delBtn.style.cssText = "padding:4px 10px;font-size:12px;cursor:pointer;";
@@ -221,11 +233,13 @@
                         if (b.code === 200) {
                             var maxPage = Math.ceil((total - 1) / pageSize) || 1;
                             loadPage(Math.min(currentPage, maxPage));
+                            loadStats(document.getElementById("statsMonth").value);
                         } else {
                             alert(b.msg);
                         }
                     });
             };
+            td5.appendChild(editBtn);
             td5.appendChild(delBtn);
             tr.appendChild(td1);
             tr.appendChild(td2);
@@ -237,6 +251,32 @@
         tip.hidden = true;
         tbl.hidden = false;
     }
+    function enterEdit(r){
+        editingId=r.id;
+        document.getElementById("amount").value=r.amount;
+        document.getElementById("type").value=r.type;
+        document.getElementById("category").value=r.category;
+        document.getElementById("recordDate").value=r.recordDate;
+        document.getElementById("note").value = r.note || "";
+
+        document.getElementById("editId").textContent = r.id;
+        document.getElementById("editHint").style.display = "block";
+        document.getElementById("saveBtn").textContent = "更新";
+
+        document.getElementById("addForm").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function exitEdit(){
+        editingId=null;
+
+        document.getElementById("editHint").style.display="none";
+        document.getElementById("saveBtn").textContent="保存";
+
+        document.getElementById("addForm").reset();
+        document.getElementById("recordDate").valueAsDate=new Date();
+        document.getElementById("addMsg").textContent="";
+    }
+    document.getElementById("cancelEdit").onclick=exitEdit;
 document.getElementById("recordDate").valueAsDate=new Date();
     document.getElementById("addForm").addEventListener("submit",function(e){
         e.preventDefault();
@@ -254,8 +294,11 @@ document.getElementById("recordDate").valueAsDate=new Date();
             msg.textContent = "分类不能为空";
             return;
         }
-        fetch("/record",{
-            method: "POST",
+        var url = editingId ? "/record/" + editingId : "/record";
+        var method = editingId ? "PUT" : "POST";
+
+        fetch(url,{
+            method: method,
             headers:{
                 "Content-Type": "application/json",
                 "Authorization": "Bearer " + token
@@ -273,7 +316,13 @@ document.getElementById("recordDate").valueAsDate=new Date();
             .then(function(body){
                 if(!body)return;
                 if(body.code===200){
-                    location.reload();
+                    if (editingId) {
+                        exitEdit();
+                        loadPage(currentPage);
+                    } else {
+                        loadPage(1);
+                    }
+                    loadStats(document.getElementById("statsMonth").value);
                 }else{
                     msg.textContent=body.msg;
                 }

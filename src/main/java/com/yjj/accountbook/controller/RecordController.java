@@ -83,5 +83,16 @@ return Result.ok(record);
     List<AccountRecord> list = recordMapper.findPage(start, end, type, category, userId,(page - 1) * size, size);
     return Result.ok(new PageResult<>(total, list));
 }
+@PutMapping("/{id}")
+    public Result<Void> update(@PathVariable Integer id,@Valid @RequestBody RecordCreateRequest req,
+                               HttpServletRequest request){
+        Integer userId=(Integer)request.getAttribute(LoginInterceptor.ATTR_USER_ID);
+    int n = recordMapper.update(id, req.getAmount(), req.getType(), req.getCategory(),
+            req.getNote(), req.getRecordDate(), userId);
+    if(n==0){
+        return Result.fail(404,"没有该账单");
+    }
+    return Result.ok(null);
+}
 
 }

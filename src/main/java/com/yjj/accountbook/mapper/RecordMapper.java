@@ -4,6 +4,7 @@ import com.yjj.accountbook.entity.AccountRecord;
 import com.yjj.accountbook.entity.dto.RecordStatistics;
 import org.apache.ibatis.annotations.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -41,4 +42,17 @@ from `record` where record_date>=#{start} and record_date<#{end} and user_id = #
                    @Param("type") Integer type,
                    @Param("userId") Integer userId,
                    @Param("category") String category);
+    @Update("""
+        update `record`
+        set amount = #{amount}, type = #{type}, category = #{category},
+            note = #{note}, record_date = #{recordDate}
+        where id = #{id} and user_id = #{userId}
+        """)
+    int update(@Param("id") Integer id,
+               @Param("amount") BigDecimal amount,
+               @Param("type") Integer type,
+               @Param("category") String category,
+               @Param("note") String note,
+               @Param("recordDate") LocalDate recordDate,
+               @Param("userId") Integer userId);
 }
